@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOI8-R Viewer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --mono: var(--orca-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace);
+    --bg: var(--orca-background, #ffffff);
+    --fg: var(--orca-foreground, #1f2328);
+    --muted-bg: var(--orca-muted, rgba(127, 127, 127, 0.12));
+    --muted-fg: var(--orca-muted-foreground, #667085);
+    --border: var(--orca-border, #d8dee4);
+    --card: var(--orca-card, var(--bg));
+    --accent: var(--orca-accent, #2563eb);
+    --accent-fg: var(--orca-accent-foreground, #ffffff);
+    --ring: var(--orca-ring, var(--accent));
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+    font: 12px/1.4 var(--orca-font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent); color: var(--accent-fg); }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 0;
+  }
+
+  .bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 5px 10px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    flex: 0 0 auto;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: var(--accent);
+    color: var(--accent-fg);
+    font: 600 11px/1 var(--mono);
+    letter-spacing: 0.04em;
+    user-select: none;
+  }
+
+  #choose { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; background: var(--accent); color: var(--accent-fg); border: 1px solid var(--border); border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  .meta {
+    flex: 0 1 auto;
+    min-width: 0;
+    color: var(--muted-fg);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .spacer { flex: 1 1 auto; }
+
+  .search {
+    flex: 0 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    padding: 1px 3px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+  }
+  .search:focus-within {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 1px var(--ring);
+  }
+  .search-icon {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    margin-left: 3px;
+    color: var(--muted-fg);
+    pointer-events: none;
+  }
+  .search input {
+    width: 190px;
+    max-width: 30vw;
+    min-width: 90px;
+    padding: 3px 2px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+  }
+  .search input::placeholder { color: var(--muted-fg); }
+  .search input::-webkit-search-cancel-button { display: none; }
+
+  .count {
+    flex: 0 0 auto;
+    min-width: 5.5ch;
+    padding: 0 2px;
+    color: var(--muted-fg);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  button.icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted-fg);
+    cursor: pointer;
+  }
+  button.icon:hover:not(:disabled) { background: var(--muted-bg); color: var(--fg); }
+  button.icon:active:not(:disabled) { transform: translateY(1px); }
+  button.icon:disabled { opacity: 0.35; cursor: default; }
+  button.icon:focus-visible { outline: 1px solid var(--ring); outline-offset: 1px; }
+  button.icon svg { width: 14px; height: 14px; }
+
+  .ro {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted-fg);
+    font-size: 11px;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .ro svg { width: 12px; height: 12px; }
+
+  .main {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .viewport {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    outline: none;
+    background: var(--bg);
+    scrollbar-color: var(--border) transparent;
+  }
+  .viewport:focus-visible { box-shadow: inset 0 0 0 1px var(--ring); }
+
+  .dark .syntax { color: var(--ink); }
+  .light { --code-bg: var(--bg); --code-ink: inherit; }
+  .match { background: #d5923266; }
+  .match.active { background: #3574be; color: white; }
+
+  .placeholder {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    color: var(--muted-fg);
+    text-align: center;
+    pointer-events: none;
+    user-select: none;
+  }
+  .placeholder[hidden] { display: none; }
+  .placeholder.error { color: var(--orca-destructive, #d1242f); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 18px;
+    z-index: 10;
+    max-width: min(90vw, 520px);
+    padding: 7px 12px;
+    border-radius: 6px;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    transition: opacity 140ms ease, transform 140ms ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 300px) {
+    .bar { padding: 5px; gap: 3px; }
+    .search { order: 1; width: 100%; }
+    .search input { flex: 1; min-width: 0; }
+    .spacer, .ro { display: none; }
+    #choose { max-width: calc(100% - 65px); }
+  }
+  @media (max-width: 720px) {
+    .meta { display: none; }
+    .search input { width: 130px; }
+    .ro span { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <span class="brand" title="Кодировка KOI8-R">KOI8-R</span>
+    <input type="file" id="file" hidden>
+    <button type="button" id="choose">Открыть файл…</button>
+    <span class="meta" id="meta">Загрузка…</span>
+    <span class="spacer"></span>
+    <div class="search" role="search">
+      <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.25"></circle>
+        <path d="M10.2 10.2 14 14"></path>
+      </svg>
+      <input id="q" type="text" placeholder="Поиск" aria-label="Поиск по файлу" spellcheck="false" autocomplete="off" autocapitalize="off">
+      <span class="count" id="count" aria-live="polite"></span>
+      <button class="icon" id="prev" type="button" title="Предыдущее совпадение (Shift+Enter)" aria-label="Предыдущее совпадение" disabled>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"></path></svg>
+      </button>
+      <button class="icon" id="next" type="button" title="Следующее совпадение (Enter)" aria-label="Следующее совпадение" disabled>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"></path></svg>
+      </button>
+      <button class="icon" id="clear" type="button" title="Очистить поиск (Escape)" aria-label="Очистить поиск" hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"></path></svg>
+      </button>
+    </div>
+    <span class="ro" title="Файл не изменяется: редактор только читает исходные байты">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.25" y="7" width="9.5" height="6.5" rx="1.4"></rect>
+        <path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"></path>
+      </svg>
+      <span>Только чтение</span>
+    </span>
+  </header>
+  <div class="main">
+    <div class="viewport" id="viewport"></div>
+    <div class="placeholder" id="placeholder">Чтение файла…</div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script defer src="editor.bundle.js"></script>
+</body>
+</html>

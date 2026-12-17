@@ -1,0 +1,63 @@
+{
+  "manifestVersion": 2,
+  "id": "koi8r-viewer",
+  "name": "KOI8-R Viewer",
+  "version": "0.2.0",
+  "description": "Open, search and copy KOI8-R text without modifying the original bytes. Includes a read-only viewer and a local file picker.",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "execution": "sandboxed-ui",
+  "pluginApi": 1,
+  "contributes": {
+    "panels": [
+      {
+        "id": "viewer",
+        "title": "KOI8-R",
+        "entry": "editor/index.html",
+        "icon": "file-text"
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "koi8r",
+        "title": "KOI8-R",
+        "extensions": [
+          ".txt",
+          ".log",
+          ".php",
+          ".html",
+          ".htm",
+          ".js",
+          ".ts",
+          ".vue",
+          ".css",
+          ".sql",
+          ".ini",
+          ".conf",
+          ".json",
+          ".xml",
+          ".md",
+          ".csv"
+        ],
+        "entry": "editor/index.html",
+        "priority": "option",
+        "contentKind": "bytes"
+      }
+    ]
+  },
+  "publisher": "bejibxeop",
+  "license": "MIT",
+  "homepage": "https://github.com/BEJIbXEOP/orca-koi8r-viewer",
+  "icon": "images/icon.png",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "KOI8-R Viewer · Read legacy Cyrillic files"
+  },
+  "screenshots": [
+    {
+      "path": "images/viewer.png",
+      "alt": "Search results in a decoded KOI8-R file with Cyrillic text and box drawing characters"
+    }
+  ]
+}
