@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "koi8r-viewer",
   "name": "KOI8-R Viewer",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Open, search and copy KOI8-R text without modifying the original bytes. Includes a read-only viewer and a local file picker.",
   "engines": {
     "orca": ">=1.4.246"

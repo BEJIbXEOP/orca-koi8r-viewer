@@ -2,6 +2,9 @@ import { codeEditor, decorationLayer } from '../src/editor.mjs'
 import { contentToBytes, decodeKoi8r } from '../src/encoding.mjs'
 import { Decoration, EditorView } from '@codemirror/view'
 import { SearchQuery } from '@codemirror/search'
+import manifest from '../orca-plugin.json' with { type: 'json' }
+
+document.getElementById('pluginVersion').textContent = 'v' + manifest.version
 
 const viewport = document.getElementById('viewport')
 const placeholder = document.getElementById('placeholder')
